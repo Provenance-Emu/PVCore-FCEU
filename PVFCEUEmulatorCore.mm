@@ -109,8 +109,10 @@ static const float kFCMicThreshold = 0.015f;
     // Famicom microphone support
 #if !TARGET_OS_TV
     AVAudioEngine *_micEngine;
+#if !TARGET_OS_OSX
     AVAudioSessionCategory _savedSessionCategory;
     AVAudioSessionCategoryOptions _savedSessionOptions;
+#endif
 #endif
     _Atomic(BOOL) _micAudioActive;  // set by audio tap; applied in executeFrame
 
@@ -654,6 +656,7 @@ void FCEUD_HideMenuToggle(void) {}
         typeof(self) strongSelf = weakSelf;
         if (!strongSelf) return;
 
+#if !TARGET_OS_OSX
         AVAudioSession *session = [AVAudioSession sharedInstance];
         AVAudioSessionCategory previousCategory = session.category;
         AVAudioSessionCategoryOptions previousOptions = session.categoryOptions;
@@ -674,6 +677,7 @@ void FCEUD_HideMenuToggle(void) {}
             strongSelf->_savedSessionOptions  = previousOptions;
         }
         [session setActive:YES error:nil];
+#endif
 
         strongSelf->_micEngine = [[AVAudioEngine alloc] init];
         AVAudioInputNode *inputNode = strongSelf->_micEngine.inputNode;
@@ -738,6 +742,7 @@ void FCEUD_HideMenuToggle(void) {}
 /// Puts back the audio session category that was in effect before the mic switched it
 /// to PlayAndRecord, so the emulator's audio output is not left in record mode.
 - (void)restoreFamicomMicAudioSession {
+#if !TARGET_OS_OSX
     if (!_savedSessionCategory) {
         return;
     }
@@ -749,6 +754,7 @@ void FCEUD_HideMenuToggle(void) {}
         WLOG(@"[FCEU] Failed to restore AVAudioSession: %@", restoreError.localizedDescription);
     }
     _savedSessionCategory = nil;
+#endif
 }
 
 - (void)stopFamicomMicMonitoring {
